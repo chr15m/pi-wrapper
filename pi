@@ -20,7 +20,17 @@ export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
 NODE_BIN="$(dirname "$(nvm which 22)")"
 NODE_DIR="$(dirname "$NODE_BIN")"
 
-mkdir -p "$HOME/.pi"
+mkdir -p "$HOME/.pi/agent"
+if [ -d "$SCRIPT_DIR/config" ]; then
+  for cfg in "$SCRIPT_DIR/config/"*; do
+    [ -e "$cfg" ] || continue
+    base="$(basename "$cfg")"
+    if [ ! -L "$HOME/.pi/agent/$base" ] || [ "$(readlink "$HOME/.pi/agent/$base")" != "$cfg" ]; then
+      rm -rf "$HOME/.pi/agent/$base"
+      ln -sf "$cfg" "$HOME/.pi/agent/$base"
+    fi
+  done
+fi
 
 BWRAP_ARGS=(
   --ro-bind /usr /usr
@@ -69,7 +79,10 @@ else
     --ro-bind "$SCRIPT_DIR" "$SCRIPT_DIR"
     --bind "$TARGET_DIR" "$TARGET_DIR"
   )
+  [ -d "$SCRIPT_DIR/config" ] && BWRAP_ARGS+=(--bind "$SCRIPT_DIR/config" "$SCRIPT_DIR/config")
 fi
+
+[ -d "$HOME/dev/ai-context/bin" ] && BWRAP_ARGS+=(--ro-bind "$HOME/dev/ai-context/bin" "$HOME/dev/ai-context/bin")
 
 [ -f "$HOME/.gitconfig" ] && BWRAP_ARGS+=(--ro-bind "$HOME/.gitconfig" "$HOME/.gitconfig")
 [ -f "$HOME/.gitignore_global" ] && BWRAP_ARGS+=(--ro-bind "$HOME/.gitignore_global" "$HOME/.gitignore_global")
@@ -116,10 +129,14 @@ if [ "$LOCK_DOWN" -eq 0 ]; then
   BWRAP_ARGS+=(--setenv NO_AT_BRIDGE 1)
 fi
 
+SANDBOX_PATH="$SCRIPT_DIR/bin:$NODE_BIN"
+[ -d "$HOME/dev/ai-context/bin" ] && SANDBOX_PATH="$SANDBOX_PATH:$HOME/dev/ai-context/bin"
+SANDBOX_PATH="$SANDBOX_PATH:/usr/local/bin:/usr/bin:/bin"
+
 BWRAP_ARGS+=(
   --clearenv
   --chdir "$TARGET_DIR"
-  --setenv PATH "$SCRIPT_DIR/bin:$NODE_BIN:/usr/local/bin:/usr/bin:/bin"
+  --setenv PATH "$SANDBOX_PATH"
 )
 
 for var in "${ENV_WHITELIST[@]}"; do
