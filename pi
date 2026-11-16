@@ -35,6 +35,8 @@ BWRAP_ARGS=(
 [ -d /etc/ssl ] && BWRAP_ARGS+=(--ro-bind /etc/ssl /etc/ssl)
 [ -d /etc/alternatives ] && BWRAP_ARGS+=(--ro-bind /etc/alternatives /etc/alternatives)
 [ -d /etc/fonts ] && BWRAP_ARGS+=(--ro-bind /etc/fonts /etc/fonts)
+[ -f /etc/machine-id ] && BWRAP_ARGS+=(--ro-bind /etc/machine-id /etc/machine-id)
+[ -f /var/lib/dbus/machine-id ] && BWRAP_ARGS+=(--ro-bind /var/lib/dbus/machine-id /var/lib/dbus/machine-id)
 
 BWRAP_ARGS+=(
   --proc /proc
@@ -52,6 +54,12 @@ if [ "$LOCK_DOWN" -eq 0 ]; then
   if [ -f "$HOME/.Xauthority" ] && [ "$XAUTHORITY" != "$HOME/.Xauthority" ]; then
     BWRAP_ARGS+=(--ro-bind "$HOME/.Xauthority" "$HOME/.Xauthority")
   fi
+  [ -d /dev/dri ] && BWRAP_ARGS+=(--dev-bind /dev/dri /dev/dri)
+  [ -d /dev/shm ] && BWRAP_ARGS+=(--dev-bind /dev/shm /dev/shm)
+  [ -d /sys ] && BWRAP_ARGS+=(--ro-bind /sys /sys)
+  [ -d /run/dbus ] && BWRAP_ARGS+=(--ro-bind /run/dbus /run/dbus)
+  USER_ID="$(id -u)"
+  [ -d "/run/user/$USER_ID" ] && BWRAP_ARGS+=(--bind "/run/user/$USER_ID" "/run/user/$USER_ID")
 fi
 
 if [ "$TARGET_DIR" = "$SCRIPT_DIR" ]; then
@@ -102,6 +110,8 @@ if [ "$LOCK_DOWN" -eq 0 ]; then
   ENV_WHITELIST+=(
     DISPLAY
     XAUTHORITY
+    DBUS_SESSION_BUS_ADDRESS
+    XDG_RUNTIME_DIR
   )
   BWRAP_ARGS+=(--setenv NO_AT_BRIDGE 1)
 fi
