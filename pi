@@ -74,6 +74,7 @@ else
   [ -d "$SCRIPT_DIR/config" ] && BWRAP_ARGS+=(--bind "$SCRIPT_DIR/config" "$SCRIPT_DIR/config")
 fi
 
+[ -d "$HOME/.local/lib" ] && BWRAP_ARGS+=(--ro-bind "$HOME/.local/lib" "$HOME/.local/lib")
 [ -d "$HOME/dev/ai-context/bin" ] && BWRAP_ARGS+=(--ro-bind "$HOME/dev/ai-context/bin" "$HOME/dev/ai-context/bin")
 
 [ -f "$HOME/.gitconfig" ] && BWRAP_ARGS+=(--ro-bind "$HOME/.gitconfig" "$HOME/.gitconfig")

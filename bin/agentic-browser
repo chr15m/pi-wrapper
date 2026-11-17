@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# agentic-browser -- launch Chromium with remote debugging for agentic browser control.
+#
+# Runs on the host machine to provide a browser instance controllable by agents
+# via CDP / bremote on port 9222. Filters and logs console messages to .dev-browser.log.
+
+set -euo pipefail
+
+LOG_FILE=".dev-browser.log"
+PORT=9222
+
+if curl -s "http://127.0.0.1:${PORT}/json/version" >/dev/null 2>&1; then
+  echo "agentic-browser: A browser instance is already running on port ${PORT}." >&2
+  exit 1
+fi
+
+echo "Starting Chromium with remote debugging on port ${PORT}..."
+echo "Console logs will be written to ${LOG_FILE}"
+
+> "$LOG_FILE"
+
+CHROMIUM_BIN=""
+for candidate in chromium-browser chromium google-chrome; do
+  if command -v "$candidate" >/dev/null 2>&1; then
+    CHROMIUM_BIN="$candidate"
+    break
+  fi
+done
+
+if [ -z "$CHROMIUM_BIN" ]; then
+  echo "agentic-browser: Chromium binary not found." >&2
+  exit 1
+fi
+
+exec "$CHROMIUM_BIN" \
+  --remote-debugging-port="$PORT" \
+  --remote-allow-origins="*" \
+  --enable-logging=stderr \
+  --v=1 2>&1 | awk -v logfile="$LOG_FILE" '
+  {
+    print $0 >> ".dev-browser-raw.log"
+    fflush(".dev-browser-raw.log")
+  }
+  /:CONSOLE/ {
+    print $0 >> logfile
+    print $0
+    fflush(logfile)
+    fflush()
+  }
+'
