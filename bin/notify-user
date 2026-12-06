@@ -21,7 +21,7 @@
 #   marked confidential into a notification.
 set -euo pipefail
 
-url="${NTFY_URL:-https://ntfy.sh/fedf0262-pi-agent}"
+url="${NTFY_URL:-}"
 title="Daily Worklog Draft"
 priority="default"
 
@@ -47,6 +47,11 @@ if [ $# -gt 0 ]; then
   body="$*"
 else
   body="$(cat)"
+fi
+
+if [ -z "$url" ]; then
+  echo "notify-user: NTFY_URL is not set (set NTFY_URL or use -u)" >&2
+  exit 2
 fi
 
 if [ -z "${body//[[:space:]]/}" ]; then
